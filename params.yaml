@@ -1,4 +1,4 @@
-# Paramètres du projet (certains ne sont pas encore lus par le code : à vous de le voir)
+# Paramètres du projet : tous sont lus par le code.
 prepare:
   test_size: 0.2
   seed: 42
@@ -7,3 +7,9 @@ train:
   n_estimators: 200
   max_depth: 8
   seed: 42
+
+# Porte de qualité : run.sh (et donc la CI) échoue si le modèle passe sous ces seuils.
+# Justification dans le README (section « Métriques et reproductibilité »).
+qualite:
+  roc_auc_min: 0.82
+  f1_min: 0.55
