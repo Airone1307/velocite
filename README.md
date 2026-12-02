@@ -160,8 +160,49 @@ curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json"  
 <!-- ===================================================================== -->
 ## Deux versions : v1.0.0 et v1.1.0
 
-_À compléter par A (après la v1.1.0) : ce qui a changé, la v1.1.0 est-elle meilleure ?
-la garderiez-vous ? sortie de /health pour velocite:1.1.0 puis velocite:1.0.0._
+### Ce qui a changé
+
+Un seul réglage : `train.max_depth` passe de **8 à 12** dans `params.yaml` (branche
+`modele-1.1.0`, pull request relue et fusionnée par l'autre membre). Données, découpage, graines
+et seuils sont identiques : l'écart de métriques vient uniquement de ce réglage. Détail dans le
+[CHANGELOG](CHANGELOG.md).
+
+| Version | `max_depth` | ROC AUC | F1 | précision | rappel | stations vides manquées (sur 54) | fausses alertes |
+|---|---|---|---|---|---|---|---|
+| v1.0.0 | 8 | **0.8588** | 0.5874 | 0.4719 | **0.7778** | **12** | 47 |
+| v1.1.0 | 12 | 0.8526 | **0.6154** | **0.5263** | 0.7407 | 14 | **36** |
+
+Les deux versions passent la porte de qualité (ROC AUC ≥ 0.82, F1 ≥ 0.55) : la CI reste verte.
+
+### La v1.1.0 est-elle meilleure ? La garderiez-vous ?
+
+**Meilleure en F1 et en précision** (11 camions envoyés pour rien en moins), **mais moins bonne
+là où c'est le plus grave** : elle rate 2 stations vides de plus et son ROC AUC baisse.
+Une station vide à la sortie d'un concert coûte plus cher qu'un camion inutile : **nous gardons
+la v1.0.0 en service** ; la v1.1.0 reste étiquetée et son image disponible si l'on veut privilégier
+la réduction des tournées inutiles.
+
+### Passer d'une version à l'autre (et revenir en arrière)
+
+Chaque image contient le modèle de sa version (entraîné pendant le build) :
+
+```bash
+git checkout v1.0.0 && docker build -t velocite:1.0.0 .
+git checkout v1.1.0 && docker build -t velocite:1.1.0 .
+git checkout main
+
+docker run -d --name velocite -p 8000:8000 velocite:1.1.0
+curl http://127.0.0.1:8000/health
+docker rm -f velocite                                   # retour arrière :
+docker run -d --name velocite -p 8000:8000 velocite:1.0.0
+curl http://127.0.0.1:8000/health
+```
+
+Sortie obtenue :
+
+```text
+_À compléter : sortie des deux curl /health (velocite:1.1.0 puis velocite:1.0.0)._
+```
 
 <!-- ===================================================================== -->
 <!-- SECTION A + B : Défauts trouvés (A remplit A1.., B remplit B1..)       -->
