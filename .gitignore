@@ -1,0 +1,19 @@
+# Environnement virtuel
+.venv/
+venv/
+
+# Artefacts générés (recréés par run.sh)
+models/
+data/processed/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Éditeurs / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

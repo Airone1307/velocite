@@ -1,0 +1,7 @@
+# Fins de ligne LF partout : même md5 des données sous Windows, Mac et Linux (CI),
+# et run.sh exécutable dans Docker / GitHub Actions.
+* text=auto eol=lf
+*.sh text eol=lf
+*.csv text eol=lf
+*.png binary
+*.jpg binary
