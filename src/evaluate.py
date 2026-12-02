@@ -17,5 +17,8 @@ metrics = {
     "f1": round(f1_score(y, pred), 4),
     "roc_auc": round(roc_auc_score(y, proba), 4),
 }
-json.dump(metrics, open("metrics.json", "w"), indent=2)
+# newline="\n" : metrics.json identique octet pour octet sous Windows, Mac et Linux
+with open("metrics.json", "w", encoding="utf-8", newline="\n") as f:
+    json.dump(metrics, f, indent=2)
+    f.write("\n")
 print(metrics)
