@@ -1,6 +1,7 @@
 # VéloCité : la station de vélos de l'Accor Arena sera-t-elle vide dans l'heure ?
 
 <!-- SECTION B : badge CI (ne rien écrire d'autre ici) -->
+[![CI](https://github.com/Airone1307/velocite/actions/workflows/ci.yml/badge.svg)](https://github.com/Airone1307/velocite/actions/workflows/ci.yml)
 
 TP maison du cours MLOps (aivancity, PGE3), en binôme : **NOM1** et **NOM2**.
 Le prototype d'un data scientist, transformé en service reproductible, testé, intégré en
@@ -59,15 +60,56 @@ justification des seuils ROC AUC et F1._
 <!-- ===================================================================== -->
 ## Intégration continue
 
-_À compléter par B : ce que fait le workflow, capture ou lien de la CI verte._
+Le workflow `.github/workflows/ci.yml` se lance à **chaque push et chaque pull request**.
+Sur une machine Ubuntu neuve, il :
+
+1. récupère le code (`actions/checkout`) ;
+2. installe Python 3.12 avec un cache pip (`actions/setup-python`) ;
+3. installe `requirements.txt` ;
+4. lance `./run.sh` : vérification md5, préparation, entraînement, évaluation et **porte de qualité**
+   (le job échoue si le modèle passe sous les seuils) ;
+5. lance `pytest -v` (données, qualité, prédiction, API).
+
+Un modèle moins bon ou une API cassée ne peut donc plus arriver sur `main` sans que la CI
+passe au rouge. Historique des exécutions : onglet
+[Actions](https://github.com/Airone1307/velocite/actions/workflows/ci.yml) du dépôt.
 
 <!-- ===================================================================== -->
 <!-- SECTION B : Docker et API                                              -->
 <!-- ===================================================================== -->
 ## Docker et API
 
-_À compléter par B : docker compose up, sortie de docker compose ps (healthy),
-curl /predict (sortie de concert) et curl avec "meteo": "neige" (422)._
+Le modèle est entraîné **pendant le build** (`RUN ./run.sh`) : chaque image contient le modèle
+de sa version (`velocite:1.0.0`, `velocite:1.1.0`), et revenir en arrière revient à relancer
+l'ancienne image. Le healthcheck de `compose.yaml` appelle `/health` en Python (`curl`
+n'existe pas dans `python:3.12-slim`).
+
+```bash
+docker compose up -d --build
+docker compose ps
+```
+```
+NAME             IMAGE            COMMAND                  SERVICE   STATUS                   PORTS
+velocite-api-1   velocite:1.0.0   "uvicorn app.main:ap…"   api       Up 6 seconds (healthy)   0.0.0.0:8000->8000/tcp
+```
+
+```bash
+curl http://127.0.0.1:8000/health
+# {"status":"ok","version":"1.0.0"}
+```
+
+Sortie de concert, mardi 22 h, pluie, 3 vélos restants :
+```bash
+curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json"   -d '{"heure":22,"jour_semaine":"mardi","vacances_scolaires":0,"jour_ferie":0,"meteo":"pluie","temperature":9.5,"velos_dispo":3,"evenement_arena":"concert"}'
+# {"risque":0.773,"vide_dans_1h":true}
+```
+
+Météo inconnue : l'API répond **422** avec la raison (et non plus 500) :
+```bash
+curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json"   -d '{"heure":22,"jour_semaine":"mardi","vacances_scolaires":0,"jour_ferie":0,"meteo":"neige","temperature":9.5,"velos_dispo":3,"evenement_arena":"concert"}'
+# HTTP 422
+# {"detail":[{"type":"literal_error","loc":["body","meteo"],"msg":"Input should be 'soleil', 'nuageux' or 'pluie'","input":"neige",...}]}
+```
 
 <!-- ===================================================================== -->
 <!-- SECTION A : Deux versions (v1.0.0 -> v1.1.0)                           -->
@@ -90,7 +132,13 @@ la garderiez-vous ? sortie de /health pour velocite:1.1.0 puis velocite:1.0.0._
 
 | # | Défaut | Cause | Correction |
 |---|---|---|---|
-| B1 | _à compléter par B_ | | |
+| B1 | `"meteo": "neige"` fait planter l'API (erreur 500) | `meteo: str` accepte toute chaîne, puis `METEO["neige"]` lève un `KeyError` | `Literal["soleil","nuageux","pluie"]` dans `Releve` : 422 avec un message clair |
+| B2 | `"heure": 25` acceptée, prédiction absurde renvoyée | `heure: int` sans bornes | `Field(ge=0, le=23)` ; bornes aussi sur `velos_dispo`, `temperature`, `Literal` sur les autres champs |
+| B3 | Champs inconnus acceptés en silence (ex. `pluie_mm`) | Pydantic ignore les champs en trop par défaut | `ConfigDict(extra="forbid")` |
+| B4 | `/health` ne dit pas quelle version répond | renvoyait seulement `{"status": "ok"}` | fichier `VERSION` lu par l'API (chemin absolu) : `{"status":"ok","version":"1.0.0"}` |
+| B5 | Pas de conteneur : installation différente selon le poste | aucun Dockerfile | `Dockerfile` (modèle entraîné dans l'image), `.dockerignore`, `compose.yaml` avec healthcheck |
+| B6 | Pas d'intégration continue : rien n'empêche de casser `main` | aucun workflow | `.github/workflows/ci.yml` : `./run.sh` + `pytest` à chaque push et PR |
+| B7 | Tests de l'API vides (`pytest.skip`) | squelette jamais complété | `tests/test_api.py` : 200 sur un relevé valide, 422 sur 11 cas invalides, version dans `/health` |
 
 <!-- ===================================================================== -->
 <!-- SECTION A : Bonus A                                                    -->
