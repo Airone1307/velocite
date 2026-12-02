@@ -45,15 +45,59 @@ l'avance un camion de vélos.
 <!-- ===================================================================== -->
 ## Relancer tout depuis un poste neuf
 
-_À compléter par A._
+Prérequis : Git, Python 3.12, Bash (Git Bash sous Windows). Depuis un dossier vide :
+
+```bash
+git clone https://github.com/Airone1307/velocite.git
+cd velocite
+python -m venv .venv
+source .venv/bin/activate            # Windows (Git Bash) : source .venv/Scripts/activate
+pip install -r requirements.txt      # versions épinglées avec ==
+./run.sh                             # md5 -> prepare -> train -> evaluate -> porte de qualité
+pytest                               # tests données, qualité, prédiction et API
+```
+
+`./run.sh` s'arrête avec un code d'erreur si `data/raw/releves.csv` n'a pas l'empreinte md5
+attendue (`data/raw/releves.csv.md5`) ou si le modèle passe sous les seuils de `params.yaml`.
+Il produit `models/model.pkl` (non versionné) et `metrics.json` (versionné : identique à chaque
+exécution, donc `git status` reste propre).
 
 <!-- ===================================================================== -->
 <!-- SECTION A : Métriques, stabilité, seuils de qualité                    -->
 <!-- ===================================================================== -->
 ## Métriques et reproductibilité
 
-_À compléter par A : métriques obtenues, preuve que deux ./run.sh donnent les mêmes,
-justification des seuils ROC AUC et F1._
+### Métriques obtenues (v1.0.0, jeu de test de 269 heures)
+
+| ROC AUC | F1 | accuracy |
+|---|---|---|
+| 0.8588 | 0.5874 | 0.7807 |
+
+### Preuve qu'elles ne changent plus
+
+Avant correction, deux exécutions de suite du kit donnaient des métriques différentes
+(ROC AUC 0.8948 puis 0.8752, F1 0.6515 puis 0.5846). Après correction :
+
+```text
+$ ./run.sh && cp metrics.json /tmp/m1.json && ./run.sh > /dev/null && diff /tmp/m1.json metrics.json && echo IDENTIQUES
+...
+PORTE DE QUALITE : modele accepte {'accuracy': 0.7807, 'f1': 0.5874, 'roc_auc': 0.8588}
+IDENTIQUES
+$ git status --short
+$
+```
+
+### Seuils de la porte de qualité (`params.yaml`, section `qualite`)
+
+| Seuil | Valeur | Justification |
+|---|---|---|
+| `roc_auc_min` | **0.82** | Un modèle au hasard a un ROC AUC de 0,5. Le modèle actuel obtient 0,859 : le seuil laisse une marge d'environ 0,04 pour de petites évolutions, mais refuse un modèle qui classe nettement moins bien les heures à risque. |
+| `f1_min` | **0.55** | Seulement 20 % des heures sont « vide dans l'heure ». Prédire toujours « vide » donnerait un F1 d'environ 0,33. Le modèle obtient 0,587 : en dessous de 0,55, on rate trop de stations vides ou on envoie trop de camions pour rien. |
+
+Avant de fixer ces seuils, nous avons vérifié que des variantes raisonnables du modèle
+(`max_depth` de 4 à 12, `n_estimators` de 100 à 400) restent toutes au-dessus
+(ROC AUC 0,848 à 0,863 ; F1 0,574 à 0,615) : la porte bloque une régression, pas une évolution.
+Si on relève le seuil à 0,95, `./run.sh` s'arrête bien avec le code 1 (« modele refuse »).
 
 <!-- ===================================================================== -->
 <!-- SECTION B : Intégration continue                                       -->
@@ -126,7 +170,14 @@ la garderiez-vous ? sortie de /health pour velocite:1.1.0 puis velocite:1.0.0._
 
 | # | Défaut | Cause | Correction |
 |---|---|---|---|
-| A1 | _à compléter par A_ | | |
+| A1 | Métriques différentes à chaque exécution (découpage) | `train_test_split` appelé sans `random_state` : la graine `prepare.seed` de `params.yaml` n'était pas lue | `random_state=params["seed"]` dans `src/prepare.py` |
+| A2 | Métriques différentes à chaque exécution (modèle) | `RandomForestClassifier` créé sans `random_state` : la graine `train.seed` n'était pas lue | `random_state=params["seed"]` dans `src/train.py` |
+| A3 | L'installation ne sera pas la même dans six mois | `requirements.txt` sans aucune version : `pip` installe la dernière version disponible | Versions épinglées avec `==` (dont `pydantic`, utilisé directement par l'API) |
+| A4 | Rien ne garantit que les données sont les bonnes | Aucune empreinte de `releves.csv` | `src/verifier_donnees.py` compare le md5 (`hashlib`, marche aussi sur Mac et dans la CI) à `data/raw/releves.csv.md5` ; `.gitattributes` impose des fins de ligne LF pour que l'empreinte soit la même sous Windows |
+| A5 | On peut livrer un modèle moins bon sans s'en rendre compte | Aucun seuil de qualité, aucun script qui enchaîne tout | Seuils ROC AUC et F1 dans `params.yaml`, `src/qualite.py` qui sort en erreur sous les seuils, `run.sh` (`set -euo pipefail`) qui enchaîne toute la chaîne |
+| A6 | `metrics.json` différent selon le système | Écrit en mode texte : fins de ligne CRLF sous Windows | Écrit avec `newline="\n"` ; versionné, il prouve la stabilité |
+| A7 | Aucun test sur les données ni sur la qualité | Seul `preparer()` était testé | `tests/test_data.py` (md5, colonnes, bornes, valeurs connues) et `tests/test_qualite.py` |
+| A8 | *Limite (non corrigée)* : métriques probablement optimistes | Découpage aléatoire de relevés horaires : deux heures voisines peuvent se retrouver l'une en entraînement, l'autre en test | Signalé ; un découpage temporel (entraîner sur octobre, tester sur novembre) serait plus honnête, mais changerait les métriques et les seuils |
 
 <!-- (laisser cette ligne vide entre les deux tableaux pour éviter les conflits Git) -->
 
@@ -161,13 +212,18 @@ _À compléter par B : image non-root, publication sur GHCR (deux lignes chacun)
 
 ```
 data/raw/releves.csv       données (cible incluse)
+data/raw/releves.csv.md5   empreinte md5 de référence des données
 data/raw/meteo_bercy.csv   vraie météo horaire à Bercy
-params.yaml                paramètres
+params.yaml                paramètres : graines, hyperparamètres, seuils de qualité
+run.sh                     enchaîne toute la chaîne (md5 -> ... -> porte de qualité)
+metrics.json               métriques du modèle (versionnées)
 src/generer_donnees.py     recrée releves.csv (déjà fait)
+src/verifier_donnees.py    vérifie le md5 de releves.csv
 src/prepare.py             encodage + découpage -> data/processed/
 src/train.py               entraînement -> models/model.pkl
 src/evaluate.py            évaluation -> metrics.json
+src/qualite.py             porte de qualité (seuils de params.yaml)
 src/predict.py             prédiction sur un CSV
 app/main.py                API FastAPI (/health, /predict)
-tests/                     tests pytest
+tests/                     tests pytest (données, qualité, prédiction, API)
 ```
