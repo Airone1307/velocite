@@ -1,9 +1,10 @@
 # VéloCité : la station de vélos de l'Accor Arena sera-t-elle vide dans l'heure ?
 
-TP maison du cours MLOps (aivancity, PGE3), **en binôme**. **Version de départ** : le prototype
-d'un data scientist, qui « marche sur son PC ». À vous d'en faire un service
-reproductible, testé, intégré en continu, conteneurisé et livré en **deux versions** (consignes :
-`tp-maison-velocite.html`). À rendre le **dimanche 6 décembre 2026 à 23h59**, sur Blackboard : le **projet en ZIP** + le lien du **dépôt GitHub public**.
+<!-- SECTION B : badge CI (ne rien écrire d'autre ici) -->
+
+TP maison du cours MLOps (aivancity, PGE3), en binôme : **NOM1** et **NOM2**.
+Le prototype d'un data scientist, transformé en service reproductible, testé, intégré en
+continu, conteneurisé et livré en deux versions (v1.0.0 et v1.1.0).
 
 ## Le cas
 
@@ -38,7 +39,77 @@ l'avance un camion de vélos.
 | `evenement_nom` | nom de l'artiste ou du spectacle (vide sinon) |
 | `vide_dans_1h` | **cible** : 1 si la station a été vide dans l'heure suivante |
 
-## Structure
+<!-- ===================================================================== -->
+<!-- SECTION A : Relancer tout depuis un poste neuf (commandes)             -->
+<!-- ===================================================================== -->
+## Relancer tout depuis un poste neuf
+
+_À compléter par A._
+
+<!-- ===================================================================== -->
+<!-- SECTION A : Métriques, stabilité, seuils de qualité                    -->
+<!-- ===================================================================== -->
+## Métriques et reproductibilité
+
+_À compléter par A : métriques obtenues, preuve que deux ./run.sh donnent les mêmes,
+justification des seuils ROC AUC et F1._
+
+<!-- ===================================================================== -->
+<!-- SECTION B : Intégration continue                                       -->
+<!-- ===================================================================== -->
+## Intégration continue
+
+_À compléter par B : ce que fait le workflow, capture ou lien de la CI verte._
+
+<!-- ===================================================================== -->
+<!-- SECTION B : Docker et API                                              -->
+<!-- ===================================================================== -->
+## Docker et API
+
+_À compléter par B : docker compose up, sortie de docker compose ps (healthy),
+curl /predict (sortie de concert) et curl avec "meteo": "neige" (422)._
+
+<!-- ===================================================================== -->
+<!-- SECTION A : Deux versions (v1.0.0 -> v1.1.0)                           -->
+<!-- ===================================================================== -->
+## Deux versions : v1.0.0 et v1.1.0
+
+_À compléter par A (après la v1.1.0) : ce qui a changé, la v1.1.0 est-elle meilleure ?
+la garderiez-vous ? sortie de /health pour velocite:1.1.0 puis velocite:1.0.0._
+
+<!-- ===================================================================== -->
+<!-- SECTION A + B : Défauts trouvés (A remplit A1.., B remplit B1..)       -->
+<!-- ===================================================================== -->
+## Défauts trouvés
+
+| # | Défaut | Cause | Correction |
+|---|---|---|---|
+| A1 | _à compléter par A_ | | |
+
+<!-- (laisser cette ligne vide entre les deux tableaux pour éviter les conflits Git) -->
+
+| # | Défaut | Cause | Correction |
+|---|---|---|---|
+| B1 | _à compléter par B_ | | |
+
+<!-- ===================================================================== -->
+<!-- SECTION A : Bonus A                                                    -->
+<!-- ===================================================================== -->
+## Bonus (A)
+
+_À compléter par A : ruff + pre-commit, Dependabot (deux lignes chacun : à quoi ça sert)._
+
+<!-- ===================================================================== -->
+<!-- SECTION B : Bonus B                                                    -->
+<!-- ===================================================================== -->
+## Bonus (B)
+
+_À compléter par B : image non-root, publication sur GHCR (deux lignes chacun)._
+
+<!-- ===================================================================== -->
+<!-- SECTION A : Structure du projet                                        -->
+<!-- ===================================================================== -->
+## Structure du projet
 
 ```
 data/raw/releves.csv       données (cible incluse)
@@ -50,33 +121,5 @@ src/train.py               entraînement -> models/model.pkl
 src/evaluate.py            évaluation -> metrics.json
 src/predict.py             prédiction sur un CSV
 app/main.py                API FastAPI (/health, /predict)
-tests/                     tests pytest (test_api.py : squelette à compléter)
-```
-
-## Installation (Python 3.12 conseillé)
-
-```bash
-python -m venv .venv
-source .venv/bin/activate          # Windows : .venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-Sur Mac, `md5sum` n'existe pas : `md5 -r fichier` donne la même empreinte.
-
-## Utilisation (toujours depuis la racine du projet)
-
-```bash
-python src/prepare.py
-python src/train.py
-python src/evaluate.py
-python src/predict.py data/raw/releves.csv
-pytest                             # test_api.py : 2 tests « skipped » à compléter
-uvicorn app.main:app --port 8000   # puis http://127.0.0.1:8000/docs
-```
-
-Exemple : sortie de concert, un mardi soir de pluie, 3 vélos restants :
-
-```bash
-curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" \
-  -d '{"heure":22,"jour_semaine":"mardi","vacances_scolaires":0,"jour_ferie":0,"meteo":"pluie","temperature":9.5,"velos_dispo":3,"evenement_arena":"concert"}'
+tests/                     tests pytest
 ```
