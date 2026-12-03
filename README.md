@@ -201,7 +201,17 @@ curl http://127.0.0.1:8000/health
 Sortie obtenue :
 
 ```text
-_À compléter : sortie des deux curl /health (velocite:1.1.0 puis velocite:1.0.0)._
+$ docker run -d --name velocite -p 8000:8000 velocite:1.1.0
+$ curl http://127.0.0.1:8000/health
+{"status":"ok","version":"1.1.0"}
+$ docker rm -f velocite
+velocite
+$ docker run -d --name velocite -p 8000:8000 velocite:1.0.0
+35d85034840b
+$ curl http://127.0.0.1:8000/health
+{"status":"ok","version":"1.0.0"}
+$ docker rm -f velocite
+velocite
 ```
 
 <!-- ===================================================================== -->
