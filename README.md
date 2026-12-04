@@ -3,7 +3,7 @@
 <!-- SECTION B : badge CI (ne rien écrire d'autre ici) -->
 [![CI](https://github.com/Airone1307/velocite/actions/workflows/ci.yml/badge.svg)](https://github.com/Airone1307/velocite/actions/workflows/ci.yml)
 
-TP maison du cours MLOps (aivancity, PGE3), en binôme : **NOM1** et **NOM2**.
+TP maison du cours MLOps (aivancity, PGE3), en binôme : **Erwan SIE** et **Tao LAOU-HAO**.
 Le prototype d'un data scientist, transformé en service reproductible, testé, intégré en
 continu, conteneurisé et livré en deux versions (v1.0.0 et v1.1.0).
 
