@@ -254,7 +254,23 @@ _À compléter par A : ruff + pre-commit, Dependabot (deux lignes chacun : à qu
 <!-- ===================================================================== -->
 ## Bonus (B)
 
-_À compléter par B : image non-root, publication sur GHCR (deux lignes chacun)._
+**Image non-root.** Le `Dockerfile` crée un utilisateur `appuser` et lance l'API avec lui
+(`USER appuser`). Si quelqu'un trouve une faille dans l'API, il n'a pas les droits root dans le conteneur.
+
+```bash
+docker compose up -d --build
+docker compose exec api whoami
+# appuser
+```
+
+**Publication sur GHCR.** Le workflow `.github/workflows/publish.yml` construit l'image à chaque
+étiquette `v*` et la publie sur GitHub Container Registry, avec le jeton automatique
+`secrets.GITHUB_TOKEN` (aucun secret à créer). Chaque version est téléchargeable par tous,
+sans rebuild : onglet « Packages » du dépôt.
+
+```bash
+docker pull ghcr.io/airone1307/velocite:v1.1.0
+```
 
 <!-- ===================================================================== -->
 <!-- SECTION A : Structure du projet                                        -->

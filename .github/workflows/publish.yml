@@ -1,0 +1,29 @@
+name: Publication GHCR
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:          # pour publier une étiquette déjà posée avant ce workflow
+    inputs:
+      tag:
+        description: "Étiquette à publier (ex. v1.1.0)"
+        required: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}     # jeton automatique, aucun secret à créer
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/airone1307/velocite:${{ inputs.tag || github.ref_name }}
