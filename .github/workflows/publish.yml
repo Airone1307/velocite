@@ -2,7 +2,11 @@ name: Publication GHCR
 on:
   push:
     tags: ["v*"]
-  workflow_dispatch:          # relance à la main (publie l'image sous le nom de la branche)
+  workflow_dispatch:          # pour publier une étiquette déjà posée avant ce workflow
+    inputs:
+      tag:
+        description: "Étiquette à publier (ex. v1.1.0)"
+        required: true
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -11,6 +15,8 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -20,4 +26,4 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/airone1307/velocite:${{ github.ref_name }}
+          tags: ghcr.io/airone1307/velocite:${{ inputs.tag || github.ref_name }}
