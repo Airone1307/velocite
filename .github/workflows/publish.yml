@@ -1,0 +1,23 @@
+name: Publication GHCR
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:          # relance à la main (publie l'image sous le nom de la branche)
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}     # jeton automatique, aucun secret à créer
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/airone1307/velocite:${{ github.ref_name }}
